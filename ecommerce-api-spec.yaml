@@ -1,0 +1,1645 @@
+openapi: 3.0.3
+info:
+  title: E-Bookstore Platform API
+  description: |
+    API specification for an e-commerce bookstore platform that allows customers to browse, select, and purchase books.
+    
+    ## Key Features
+    - Product catalog browsing by category
+    - Shopping cart management
+    - Order history and recommendations
+    - Payment processing
+    - Address management
+    - Gift points redemption
+  version: 1.0.0
+  contact:
+    name: API Support
+    email: support@ebookstore.com
+
+servers:
+  - url: https://api.ebookstore.com/v1
+    description: Production server
+  - url: https://staging-api.ebookstore.com/v1
+    description: Staging server
+  - url: http://localhost:3000/v1
+    description: Development server
+
+tags:
+  - name: Products
+    description: Product catalog and search operations
+  - name: Categories
+    description: Product category management
+  - name: Cart
+    description: Shopping cart operations
+  - name: Orders
+    description: Order management and history
+  - name: Payment
+    description: Payment processing
+  - name: Users
+    description: User account management
+  - name: Addresses
+    description: Delivery address management
+
+paths:
+  /categories:
+    get:
+      tags:
+        - Categories
+      summary: Get all product categories
+      description: Retrieve a list of all available product categories
+      operationId: getCategories
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  categories:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Category'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /categories/{categoryId}/products:
+    get:
+      tags:
+        - Products
+        - Categories
+      summary: Get products by category
+      description: Retrieve all products in a specific category
+      operationId: getProductsByCategory
+      parameters:
+        - name: categoryId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Category identifier
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+          description: Page number for pagination
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 100
+          description: Number of items per page
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            enum: [price_asc, price_desc, name_asc, name_desc, popularity, newest]
+            default: popularity
+          description: Sort order for products
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  products:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /products:
+    get:
+      tags:
+        - Products
+      summary: Search and browse products
+      description: Search for products with various filters
+      operationId: searchProducts
+      parameters:
+        - name: query
+          in: query
+          schema:
+            type: string
+          description: Search query string
+        - name: categoryId
+          in: query
+          schema:
+            type: string
+          description: Filter by category
+        - name: brand
+          in: query
+          schema:
+            type: string
+          description: Filter by brand
+        - name: minPrice
+          in: query
+          schema:
+            type: number
+            format: float
+          description: Minimum price filter
+        - name: maxPrice
+          in: query
+          schema:
+            type: number
+            format: float
+          description: Maximum price filter
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  products:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /products/{productId}:
+    get:
+      tags:
+        - Products
+      summary: Get product details
+      description: Retrieve detailed information about a specific product
+      operationId: getProductById
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Product identifier
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /products/{productId}/related:
+    get:
+      tags:
+        - Products
+      summary: Get related products
+      description: Retrieve products related to the specified product
+      operationId: getRelatedProducts
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Product identifier
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+            maximum: 50
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  relatedProducts:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /brands:
+    get:
+      tags:
+        - Products
+      summary: Get all brands
+      description: Retrieve a list of all available brands
+      operationId: getBrands
+      parameters:
+        - name: categoryId
+          in: query
+          schema:
+            type: string
+          description: Filter brands by category
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  brands:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Brand'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /cart:
+    get:
+      tags:
+        - Cart
+      summary: Get shopping cart
+      description: Retrieve the current user's shopping cart
+      operationId: getCart
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /cart/items:
+    post:
+      tags:
+        - Cart
+      summary: Add item to cart
+      description: Add a product to the shopping cart
+      operationId: addToCart
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - productId
+                - quantity
+              properties:
+                productId:
+                  type: string
+                  description: Product identifier
+                quantity:
+                  type: integer
+                  minimum: 1
+                  description: Quantity to add
+      responses:
+        '200':
+          description: Item added successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /cart/items/{itemId}:
+    put:
+      tags:
+        - Cart
+      summary: Update cart item
+      description: Update the quantity of an item in the cart
+      operationId: updateCartItem
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Cart item identifier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - quantity
+              properties:
+                quantity:
+                  type: integer
+                  minimum: 1
+      responses:
+        '200':
+          description: Item updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    delete:
+      tags:
+        - Cart
+      summary: Remove item from cart
+      description: Remove a product from the shopping cart
+      operationId: removeFromCart
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Cart item identifier
+      responses:
+        '200':
+          description: Item removed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /cart/clear:
+    delete:
+      tags:
+        - Cart
+      summary: Clear shopping cart
+      description: Remove all items from the shopping cart
+      operationId: clearCart
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Cart cleared successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /orders:
+    get:
+      tags:
+        - Orders
+      summary: Get order history
+      description: Retrieve the user's order history
+      operationId: getOrderHistory
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, processing, shipped, delivered, cancelled]
+          description: Filter by order status
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  orders:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Order'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    post:
+      tags:
+        - Orders
+      summary: Create order
+      description: Create a new order from the shopping cart
+      operationId: createOrder
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - addressId
+                - paymentMethodId
+              properties:
+                addressId:
+                  type: string
+                  description: Delivery address identifier
+                paymentMethodId:
+                  type: string
+                  description: Payment method identifier
+                giftPoints:
+                  type: integer
+                  minimum: 0
+                  description: Gift points to redeem
+                notes:
+                  type: string
+                  description: Order notes or special instructions
+      responses:
+        '201':
+          description: Order created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /orders/{orderId}:
+    get:
+      tags:
+        - Orders
+      summary: Get order details
+      description: Retrieve detailed information about a specific order
+      operationId: getOrderById
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Order identifier
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /orders/{orderId}/buy-again:
+    post:
+      tags:
+        - Orders
+      summary: Buy again from order
+      description: Add all items from a previous order to the cart
+      operationId: buyAgain
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Order identifier
+      responses:
+        '200':
+          description: Items added to cart successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /recommendations:
+    get:
+      tags:
+        - Products
+      summary: Get personalized recommendations
+      description: Get product recommendations based on order history
+      operationId: getRecommendations
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+            maximum: 50
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  recommendations:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /addresses:
+    get:
+      tags:
+        - Addresses
+      summary: Get user addresses
+      description: Retrieve all saved addresses for the user
+      operationId: getAddresses
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  addresses:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Address'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    post:
+      tags:
+        - Addresses
+      summary: Add new address
+      description: Add a new delivery address
+      operationId: createAddress
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddressInput'
+      responses:
+        '201':
+          description: Address created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Address'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /addresses/{addressId}:
+    get:
+      tags:
+        - Addresses
+      summary: Get address details
+      description: Retrieve details of a specific address
+      operationId: getAddressById
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: addressId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Address'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    put:
+      tags:
+        - Addresses
+      summary: Update address
+      description: Update an existing address
+      operationId: updateAddress
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: addressId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddressInput'
+      responses:
+        '200':
+          description: Address updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Address'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    delete:
+      tags:
+        - Addresses
+      summary: Delete address
+      description: Delete a saved address
+      operationId: deleteAddress
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: addressId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Address deleted successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /payment/methods:
+    get:
+      tags:
+        - Payment
+      summary: Get payment methods
+      description: Retrieve all saved payment methods for the user
+      operationId: getPaymentMethods
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  paymentMethods:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PaymentMethod'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    post:
+      tags:
+        - Payment
+      summary: Add payment method
+      description: Add a new payment method
+      operationId: addPaymentMethod
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentMethodInput'
+      responses:
+        '201':
+          description: Payment method added successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentMethod'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /payment/methods/{paymentMethodId}:
+    delete:
+      tags:
+        - Payment
+      summary: Delete payment method
+      description: Remove a saved payment method
+      operationId: deletePaymentMethod
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: paymentMethodId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Payment method deleted successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /payment/process:
+    post:
+      tags:
+        - Payment
+      summary: Process payment
+      description: Process payment for an order
+      operationId: processPayment
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - orderId
+                - paymentMethodId
+              properties:
+                orderId:
+                  type: string
+                  description: Order identifier
+                paymentMethodId:
+                  type: string
+                  description: Payment method identifier
+                cvv:
+                  type: string
+                  description: CVV for card payments
+                  pattern: '^\d{3,4}$'
+      responses:
+        '200':
+          description: Payment processed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '402':
+          description: Payment failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /users/me:
+    get:
+      tags:
+        - Users
+      summary: Get current user profile
+      description: Retrieve the authenticated user's profile information
+      operationId: getCurrentUser
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    put:
+      tags:
+        - Users
+      summary: Update user profile
+      description: Update the authenticated user's profile information
+      operationId: updateCurrentUser
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+      responses:
+        '200':
+          description: Profile updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /users/me/gift-points:
+    get:
+      tags:
+        - Users
+      summary: Get gift points balance
+      description: Retrieve the user's current gift points balance
+      operationId: getGiftPoints
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  balance:
+                    type: integer
+                    description: Current gift points balance
+                  history:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/GiftPointTransaction'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/register:
+    post:
+      tags:
+        - Users
+      summary: Register new user
+      description: Create a new user account
+      operationId: registerUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+                - firstName
+                - lastName
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+                  minLength: 8
+                firstName:
+                  type: string
+                lastName:
+                  type: string
+                phone:
+                  type: string
+      responses:
+        '201':
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+                  token:
+                    type: string
+                    description: Authentication token
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: User already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/login:
+    post:
+      tags:
+        - Users
+      summary: User login
+      description: Authenticate user and receive access token
+      operationId: loginUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+                  token:
+                    type: string
+                    description: Authentication token
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Category:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Category identifier
+        name:
+          type: string
+          description: Category name
+        description:
+          type: string
+          description: Category description
+        imageUrl:
+          type: string
+          format: uri
+          description: Category image URL
+        productCount:
+          type: integer
+          description: Number of products in category
+
+    Brand:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Brand identifier
+        name:
+          type: string
+          description: Brand name
+        logoUrl:
+          type: string
+          format: uri
+          description: Brand logo URL
+
+    Product:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Product identifier
+        name:
+          type: string
+          description: Product name
+        description:
+          type: string
+          description: Short product description
+        price:
+          type: number
+          format: float
+          description: Product price
+        currency:
+          type: string
+          default: USD
+          description: Price currency code
+        imageUrl:
+          type: string
+          format: uri
+          description: Main product image URL
+        categoryId:
+          type: string
+          description: Category identifier
+        brandId:
+          type: string
+          description: Brand identifier
+        inStock:
+          type: boolean
+          description: Product availability status
+        rating:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 5
+          description: Average product rating
+        reviewCount:
+          type: integer
+          description: Number of reviews
+
+    ProductDetail:
+      allOf:
+        - $ref: '#/components/schemas/Product'
+        - type: object
+          properties:
+            longDescription:
+              type: string
+              description: Detailed product description
+            images:
+              type: array
+              items:
+                type: string
+                format: uri
+              description: Additional product images
+            specifications:
+              type: object
+              additionalProperties:
+                type: string
+              description: Product specifications
+            author:
+              type: string
+              description: Book author (for books)
+            isbn:
+              type: string
+              description: ISBN number (for books)
+            publisher:
+              type: string
+              description: Publisher name (for books)
+            publicationDate:
+              type: string
+              format: date
+              description: Publication date (for books)
+            pageCount:
+              type: integer
+              description: Number of pages (for books)
+
+    Cart:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Cart identifier
+        userId:
+          type: string
+          description: User identifier
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartItem'
+        subtotal:
+          type: number
+          format: float
+          description: Subtotal before discounts and taxes
+        discount:
+          type: number
+          format: float
+          description: Total discount amount
+        tax:
+          type: number
+          format: float
+          description: Tax amount
+        total:
+          type: number
+          format: float
+          description: Total amount
+        currency:
+          type: string
+          default: USD
+        itemCount:
+          type: integer
+          description: Total number of items in cart
+        updatedAt:
+          type: string
+          format: date-time
+          description: Last update timestamp
+
+    CartItem:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Cart item identifier
+        productId:
+          type: string
+          description: Product identifier
+        product:
+          $ref: '#/components/schemas/Product'
+        quantity:
+          type: integer
+          minimum: 1
+          description: Item quantity
+        price:
+          type: number
+          format: float
+          description: Unit price at time of adding to cart
+        subtotal:
+          type: number
+          format: float
+          description: Line item subtotal (price × quantity)
+
+    Order:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Order identifier
+        orderNumber:
+          type: string
+          description: Human-readable order number
+        userId:
+          type: string
+          description: User identifier
+        status:
+          type: string
+          enum: [pending, processing, shipped, delivered, cancelled]
+          description: Order status
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+        subtotal:
+          type: number
+          format: float
+        discount:
+          type: number
+          format: float
+        tax:
+          type: number
+          format: float
+        shippingCost:
+          type: number
+          format: float
+        total:
+          type: number
+          format: float
+        currency:
+          type: string
+          default: USD
+        shippingAddress:
+          $ref: '#/components/schemas/Address'
+        paymentMethod:
+          type: string
+          description: Payment method used
+        giftPointsUsed:
+          type: integer
+          description: Gift points redeemed
+        giftPointsEarned:
+          type: integer
+          description: Gift points earned from this order
+        notes:
+          type: string
+          description: Order notes
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    OrderDetail:
+      allOf:
+        - $ref: '#/components/schemas/Order'
+        - type: object
+          properties:
+            trackingNumber:
+              type: string
+              description: Shipping tracking number
+            estimatedDelivery:
+              type: string
+              format: date
+              description: Estimated delivery date
+            paymentDetails:
+              type: object
+              properties:
+                transactionId:
+                  type: string
+                paymentDate:
+                  type: string
+                  format: date-time
+                status:
+                  type: string
+                  enum: [pending, completed, failed, refunded]
+
+    OrderItem:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Order item identifier
+        productId:
+          type: string
+        product:
+          $ref: '#/components/schemas/Product'
+        quantity:
+          type: integer
+        price:
+          type: number
+          format: float
+          description: Unit price at time of order
+        subtotal:
+          type: number
+          format: float
+
+    Address:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Address identifier
+        userId:
+          type: string
+          description: User identifier
+        fullName:
+          type: string
+          description: Recipient full name
+        addressLine1:
+          type: string
+          description: Address line 1
+        addressLine2:
+          type: string
+          description: Address line 2
+        city:
+          type: string
+          description: City
+        state:
+          type: string
+          description: State/Province
+        postalCode:
+          type: string
+          description: Postal/ZIP code
+        country:
+          type: string
+          description: Country
+        phone:
+          type: string
+          description: Contact phone number
+        isDefault:
+          type: boolean
+          description: Whether this is the default address
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    AddressInput:
+      type: object
+      required:
+        - fullName
+        - addressLine1
+        - city
+        - state
+        - postalCode
+        - country
+        - phone
+      properties:
+        fullName:
+          type: string
+        addressLine1:
+          type: string
+        addressLine2:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        postalCode:
+          type: string
+        country:
+          type: string
+        phone:
+          type: string
+        isDefault:
+          type: boolean
+          default: false
+
+    PaymentMethod:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Payment method identifier
+        userId:
+          type: string
+          description: User identifier
+        type:
+          type: string
+          enum: [credit_card, debit_card, paypal, bank_transfer]
+          description: Payment method type
+        cardBrand:
+          type: string
+          description: Card brand (Visa, Mastercard, etc.)
+        last4:
+          type: string
+          description: Last 4 digits of card
+        expiryMonth:
+          type: integer
+          minimum: 1
+          maximum: 12
+        expiryYear:
+          type: integer
+        holderName:
+          type: string
+          description: Cardholder name
+        isDefault:
+          type: boolean
+          description: Whether this is the default payment method
+        createdAt:
+          type: string
+          format: date-time
+
+    PaymentMethodInput:
+      type: object
+      required:
+        - type
+      properties:
+        type:
+          type: string
+          enum: [credit_card, debit_card, paypal, bank_transfer]
+        cardNumber:
+          type: string
+          description: Card number (for card payments)
+        expiryMonth:
+          type: integer
+          minimum: 1
+          maximum: 12
+        expiryYear:
+          type: integer
+        cvv:
+          type: string
+          pattern: '^\d{3,4}$'
+        holderName:
+          type: string
+        isDefault:
+          type: boolean
+          default: false
+
+    PaymentResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: Payment success status
+        transactionId:
+          type: string
+          description: Payment transaction identifier
+        orderId:
+          type: string
+          description: Associated order identifier
+        amount:
+          type: number
+          format: float
+          description: Payment amount
+        currency:
+          type: string
+        status:
+          type: string
+          enum: [completed, pending, failed]
+        message:
+          type: string
+          description: Payment status message
+        timestamp:
+          type: string
+          format: date-time
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          description: User identifier
+        email:
+          type: string
+          format: email
+        firstName:
+          type: string
+        lastName:
+          type: string
+        phone:
+          type: string
+        giftPoints:
+          type: integer
+          description: Current gift points balance
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    UserUpdate:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+          format: email
+
+    GiftPointTransaction:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [earned, redeemed, expired]
+        amount:
+          type: integer
+          description: Points amount (positive for earned, negative for redeemed)
+        orderId:
+          type: string
+          description: Associated order identifier
+        description:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    Pagination:
+      type: object
+      properties:
+        currentPage:
+          type: integer
+          description: Current page number
+        totalPages:
+          type: integer
+          description: Total number of pages
+        pageSize:
+          type: integer
+          description: Number of items per page
+        totalItems:
+          type: integer
+          description: Total number of items
+        hasNext:
+          type: boolean
+          description: Whether there is a next page
+        hasPrevious:
+          type: boolean
+          description: Whether there is a previous page
+
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+          description: Error code
+        message:
+          type: string
+          description: Error message
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+          description: Detailed error information
+
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    InternalServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+# Made with Bob

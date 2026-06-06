@@ -1,0 +1,52 @@
+# Maven / Java
+/target/
+**/target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# Build artifacts
+*.jar
+*.war
+
+# IntelliJ
+/.idea/
+*.iml
+*.iws
+*.ipr
+
+# VS Code
+/.vscode/
+
+# Eclipse
+.project
+.classpath
+/.settings/
+
+# Logs
+*.log
+logs/
+spring.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Generated
+/generated/
+
+# Environment / secrets
+.env
+*.env
+secrets.properties
+application-prod.yml
+
+# Databases
+*.db
+*.sql
+h2-data/
+
+# Node (if frontend is added)
+node_modules/
+
+# Misc
+coverage/
+.classpath
